@@ -491,13 +491,22 @@ const TOOL_HANDLERS = {
           // which re-toggles anything that opens/closes per click (dropdowns).
           clickOnce(1);
           if (act === 'double_click') { clickOnce(2); fire('dblclick', { buttons: 0, detail: 2 }); }
-          return true;
+          // Custom ARIA dropdowns often gate on event.isTrusted (Google Forms
+          // does) — synthetic clicks can't satisfy that without CDP, which Arc
+          // blocks. Tell the caller instead of letting them retry blind.
+          const aria = (el.closest('[role="listbox"],[role="combobox"]') ? 'aria-dropdown' : '');
+          return { did: true, aria };
         }, [action, args.ref || null, args.coordinate || null]);
-        if (!did) return _err('No element found at the given ref/coordinate.');
+        if (!did || !did.did) return _err('No element found at the given ref/coordinate.');
+        const note = did.aria
+          ? '\n[arc] Target is an ARIA listbox/combobox. If the popup did not open in the screenshot, this widget requires trusted input (unavailable in Arc). Workarounds: native <select> via form_input; keyboard (click to focus, then key ArrowDown/Enter); or for Google Forms build a prefilled viewform URL (entry IDs are in FB_PUBLIC_LOAD_DATA_ in the page source).'
+          : '';
         // 450ms: dropdowns/menus animate open after click; 250ms returned
         // pre-render frames (popup invisible in the screenshot).
         await new Promise(r => setTimeout(r, 450));
-        return await shot();
+        const res = await shot();
+        if (note) res.content.push({ type: 'text', text: note });
+        return res;
       } catch (e) { return _err(action + ' failed: ' + e.message); }
     }
     if (action === 'type') {
