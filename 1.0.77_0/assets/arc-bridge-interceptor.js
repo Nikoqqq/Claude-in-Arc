@@ -201,7 +201,7 @@ const TOOL_HANDLERS = {
       };
       let out = await _execInPage(id, runner, [text]);
       let note = '';
-      const cspBlocked = !out || (out[0] === 'err' && /unsafe-eval|Content Security Policy/i.test(out[1]));
+      const cspBlocked = !out || (out[0] === 'err' && /unsafe-eval|Content Security Policy|Trusted Type/i.test(out[1]));
       if (cspBlocked) {
         // Page CSP kills MAIN-world eval (e.g. docs.google.com). The ISOLATED
         // world isn't bound by page CSP: full DOM access, but no page JS vars.
@@ -487,9 +487,10 @@ const TOOL_HANDLERS = {
             if (btn === 2) { fire('contextmenu', { buttons: 0, detail }); return; }
             fire('click', { buttons: 0, detail });
           };
+          // NOTE: no trailing el.click() — it dispatches a SECOND click event,
+          // which re-toggles anything that opens/closes per click (dropdowns).
           clickOnce(1);
           if (act === 'double_click') { clickOnce(2); fire('dblclick', { buttons: 0, detail: 2 }); }
-          else if (act === 'left_click' && typeof el.click === 'function') el.click();
           return true;
         }, [action, args.ref || null, args.coordinate || null]);
         if (!did) return _err('No element found at the given ref/coordinate.');
