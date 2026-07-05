@@ -43,28 +43,8 @@ ARC_FILES = [
     "theme-init.js", "viewport-override.js",
 ]
 
-THEME_SCRIPT = """    <script>
-      // Set initial theme mode based on system preference
-      (function () {
-        const isDark = window.matchMedia(
-          "(prefers-color-scheme: dark)",
-        ).matches;
-        document.documentElement.setAttribute(
-          "data-mode",
-          isDark ? "dark" : "light",
-        );
-        // Listen for system theme changes
-        window
-          .matchMedia("(prefers-color-scheme: dark)")
-          .addEventListener("change", (e) => {
-            document.documentElement.setAttribute(
-              "data-mode",
-              e.matches ? "dark" : "light",
-            );
-          });
-      })();
-    </script>
-"""
+THEME_TAG = '    <script src="/assets/theme-init.js"></script>
+'
 
 SIDEPANEL_PRELUDE = (
     "window._currentTabHost='';window._overlayWhitelist=[];"
@@ -179,8 +159,10 @@ def patch_html(build):
         if not os.path.exists(p):
             continue
         s = open(p).read()
-        if "prefers-color-scheme" not in s:
-            s = s.replace('<script type="module"', THEME_SCRIPT + '    <script type="module"', 1)
+        if "theme-init.js" not in s:
+            # MV3 extension-page CSP (script-src 'self') blocks inline scripts,
+            # so reference the shipped theme-init.js instead of inlining.
+            s = s.replace('<script type="module"', THEME_TAG + '    <script type="module"', 1)
             open(p, "w").write(s)
 
 

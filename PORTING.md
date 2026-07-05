@@ -28,8 +28,9 @@ a few thin edits.
   `arc-zoom-handler.js`, `arc-adapter.js`.
 - `sidepanel.html` — title → "Claude in Arc", add `theme-init.js` before the
   module script and `cmd-e-fallback.js` before `</body>`.
-- `options.html` / `pairing.html` — add the inline `prefers-color-scheme` theme
-  bootstrap script.
+- `options.html` / `pairing.html` — reference `assets/theme-init.js` before the
+  module script (an inline bootstrap would violate the extension-page CSP
+  `script-src 'self'`, which allows no inline scripts).
 - `sidepanel-*.js` (minified bundle) — **the only bundle surgery**:
   1. prepend a ~690-byte prelude that tracks the active tab host and mirrors the
      `overlayWhitelist` storage key onto `window`;
